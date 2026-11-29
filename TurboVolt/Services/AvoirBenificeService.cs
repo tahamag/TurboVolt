@@ -87,7 +87,7 @@ namespace TurboVolt.Services
                   AND (@ArticleId IS NULL OR ax.IdArticle = @ArticleId)
                   AND (@ArticleSearch IS NULL OR a.RefArticle LIKE '%' + @ArticleSearch + '%' OR ax.Designation LIKE '%' + @ArticleSearch + '%')
                   AND (@DateDebut IS NULL OR ac.DateCreation >= @DateDebut)
-                  AND (@DateFin IS NULL OR ac.DateCreation < DATEADD(DAY, 1, CAST(@DateFin AS DATE)))
+                  AND (@DateFin IS NULL OR ac.DateCreation <= @DateFin)
             ),
             MatchingBLCandidates AS (
                 SELECT 
@@ -197,7 +197,7 @@ namespace TurboVolt.Services
                           AND (@ArticleId IS NULL OR ax.IdArticle = @ArticleId)
                           AND (@ArticleSearch IS NULL OR a.RefArticle LIKE '%' + @ArticleSearch + '%' OR ax.Designation LIKE '%' + @ArticleSearch + '%')
                           AND (@DateDebut IS NULL OR ac.DateCreation >= @DateDebut)
-                          AND (@DateFin IS NULL OR ac.DateCreation < DATEADD(DAY, 1, CAST(@DateFin AS DATE)))
+                          AND (@DateFin IS NULL OR ac.DateCreation <= @DateFin)
                     ),
                     MatchingBLCandidates AS (
                         SELECT 
@@ -305,7 +305,7 @@ namespace TurboVolt.Services
                       AND (@ArticleId IS NULL OR lbl.IdArticle = @ArticleId)
                       AND (@ArticleSearch IS NULL OR a.RefArticle LIKE '%' + @ArticleSearch + '%' OR lbl.Designation LIKE '%' + @ArticleSearch + '%')
                       AND (@DateDebut IS NULL OR bl.DateCreation >= @DateDebut)
-                      AND (@DateFin IS NULL OR bl.DateCreation < DATEADD(DAY, 1, CAST(@DateFin AS DATE)))
+                      AND (@DateFin IS NULL OR bl.DateCreation <@DateFin)
                     GROUP BY bl.Iduser
                 ),
                 AvoirDetails AS (
@@ -327,7 +327,7 @@ namespace TurboVolt.Services
                       AND (@ArticleId IS NULL OR ax.IdArticle = @ArticleId)
                       AND (@ArticleSearch IS NULL OR a.RefArticle LIKE '%' + @ArticleSearch + '%' OR ax.Designation LIKE '%' + @ArticleSearch + '%')
                       AND (@DateDebut IS NULL OR ac.DateCreation >= @DateDebut)
-                      AND (@DateFin IS NULL OR ac.DateCreation < DATEADD(DAY, 1, CAST(@DateFin AS DATE)))
+                      AND (@DateFin IS NULL OR ac.DateCreation <= @DateFin)
                 ),
                 MatchingBLCandidates AS (
                     SELECT 
@@ -373,9 +373,9 @@ namespace TurboVolt.Services
                 SELECT 
                     u.IdUser AS UserId,
                     u.Nom AS UserName,
-                    ISNULL(b.GlobalBlBenifice, 0) AS GlobalBlBenifice,
-                    ISNULL(a.GlobalAvoirBenifice, 0) AS GlobalAvoirBenifice,
-                    (ISNULL(b.GlobalBlBenifice, 0) - ISNULL(a.GlobalAvoirBenifice, 0)) AS DifferenceBenifice
+                    cast (ISNULL(b.GlobalBlBenifice, 0) AS DECIMAL(18, 2)) AS GlobalBlBenifice,
+                    cast (ISNULL(a.GlobalAvoirBenifice, 0) AS DECIMAL(18, 2)) AS GlobalAvoirBenifice,
+                    cast ((ISNULL(b.GlobalBlBenifice, 0) - ISNULL(a.GlobalAvoirBenifice, 0)) AS DECIMAL(18, 2)) AS DifferenceBenifice
                 FROM dbo.[USER] u
                 LEFT JOIN BlBenificeByUser b ON u.IdUser = b.UserId
                 LEFT JOIN AvoirBenificeByUser a ON u.IdUser = a.UserId

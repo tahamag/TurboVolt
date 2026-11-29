@@ -26,9 +26,9 @@ namespace TurboVolt.Services
         {
             using var connection = CreateConnection();
 
-            string sql = @"SELECT 
+            string oldsql = @"SELECT 
                             bl.RefBonLivraison AS RefBonLivraison,
-                            ISNULL(bl.DateLivraison, bl.DateCreation) AS DateHeureVente,
+                            bl.DateCreation AS DateHeureVente,
                             u.NOM AS Nom,
     
                             a.IdArticle AS IdArticle,
@@ -63,25 +63,66 @@ namespace TurboVolt.Services
                                 -- Priorité 1 : Si la date du bon de réception est <= à la date de vente (cherche le plus proche en descendant)
                                 -- Priorité 2 : Si aucun n'est antérieur, prend le premier qui vient après (en montant)
                                 CASE 
-                                    WHEN br.DateCreation <= ISNULL(bl.DateLivraison, bl.DateCreation) THEN 0 
+                                    WHEN br.DateCreation <= bl.DateCreation THEN 0 
                                     ELSE 1 
                                 END ASC,
                                 -- Si on est dans le cas antérieur (0), on trie du plus récent au plus ancien (DESC)
                                 -- Si on est dans le cas postérieur (1), on trie du plus proche au plus lointain (ASC)
                                 CASE 
-                                    WHEN br.DateCreation <= ISNULL(bl.DateLivraison, bl.DateCreation) THEN br.DateCreation 
+                                    WHEN br.DateCreation <= bl.DateCreation THEN br.DateCreation 
                                 END DESC,
                                 CASE 
-                                    WHEN br.DateCreation > ISNULL(bl.DateLivraison, bl.DateCreation) THEN br.DateCreation 
+                                    WHEN br.DateCreation >= bl.DateCreation THEN br.DateCreation 
                                 END ASC
                         ) achat
 
                         WHERE (bl.Supprime IS NULL OR bl.Supprime = 0)
                           AND (@IdUser IS NULL OR bl.IDUser = @IdUser)
-                          AND (@DateDebut IS NULL OR ISNULL(bl.DateLivraison, bl.DateCreation) >= @DateDebut)
-                          AND (@DateFin IS NULL OR ISNULL(bl.DateLivraison, bl.DateCreation) <= @DateFin)
+                          AND (@DateDebut IS NULL OR bl.DateCreation >= @DateDebut)
+                          AND (@DateFin IS NULL OR bl.DateCreation <= @DateFin)
                         ORDER BY bl.DateLivraison DESC;
             ";
+            string sql = @"SELECT 
+                            bl.RefBonLivraison AS RefBonLivraison,
+                            bl.DateCreation AS DateHeureVente,
+                            u.NOM AS Nom,
+
+                            a.IdArticle AS IdArticle,
+                            a.RefArticle AS RefArticle,
+                            la.Designation AS DesignationArticle,
+                            la.QuantiteLivree AS QuantiteLivree,
+
+                            la.PrixBonLivraison AS PrixVenteUnitaireHt,
+                            la.MontantHt AS MontantTotalVenteHt,
+
+                            -- Dernier prix d'achat converti en HT
+                            CAST(
+                                ISNULL(la.DernierPrixAchatTtc, 0) / 
+                                NULLIF(1.0 + (ISNULL(la.TauxTva, 0) / 100.0), 0) 
+                                AS DECIMAL(18, 4)
+                            ) AS PrixAchatUnitaireHt,
+
+                            -- Bénéfice HT = (Prix Vente HT - Prix Achat HT) * Quantité Livrée
+                            CAST(
+                                (
+                                    ISNULL(la.PrixBonLivraison, 0) - 
+                                    (
+                                        ISNULL(la.DernierPrixAchatTtc, 0) / 
+                                        NULLIF(1.0 + (ISNULL(la.TauxTva, 0) / 100.0), 0)
+                                    )
+                                ) * ISNULL(la.QuantiteLivree, 0) 
+                                AS DECIMAL(18, 2)
+                            ) AS BeneficeHt
+
+                        FROM BLIVRAISON_X_ARTICLE la
+                        INNER JOIN BLIVRAISON bl ON la.IdBonLivraison = bl.IdBonLivraison
+                        INNER JOIN ARTICLE a ON la.IdArticle = a.IdArticle
+                        INNER JOIN dbo.[USER] u ON bl.IDUser = u.IdUser
+                        WHERE (bl.Supprime IS NULL OR bl.Supprime = 0)
+                          AND (@IdUser IS NULL OR bl.IDUser = @IdUser)
+                          AND (@DateDebut IS NULL OR bl.DateCreation >= @DateDebut)
+                          AND (@DateFin IS NULL OR bl.DateCreation <= @DateFin)
+                        ORDER BY bl.DateLivraison DESC;";
 
             var result = await connection.QueryAsync<BeneficeResponseDto>(sql, new
             {
