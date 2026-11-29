@@ -40,6 +40,8 @@ builder.Services.AddScoped<IBreceptionService, BreceptionService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IBeneficeService, BeneficeService>();
 builder.Services.AddScoped<IAvoirBenificeService, AvoirBenificeService>();
+builder.Services.AddScoped<IArticleNonVenduService, ArticleNonVenduService>();
+
 // Add services to the container.
 
 builder.Services.AddControllers();

@@ -25,4 +25,14 @@
         public decimal? DernierPrixVente { get; set; }
         public decimal? PrixPublique { get; set; }
     }
+
+    public class ArticleNonVenduDto
+    {
+        public int IdArticle { get; set; }
+        public string? RefArticle { get; set; }
+        public string? Designation { get; set; }
+        public decimal PrixVenteHt { get; set; }
+        public decimal PrixAchat { get; set; }
+    }
+
 }

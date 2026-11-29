@@ -9,6 +9,7 @@ import { BeneficeListComponent } from './pages/benefice-list/benefice-list.compo
 import { authGuard } from './guards/auth.guard';
 import { AvoirBenificeComponent } from './pages/avoir-benifice/avoir-benifice.component';
 import { BenificeGlobaleComponent } from './pages/benifice-globale/benifice-globale.component';
+import { ArticleNonVenduComponent } from './pages/article-non-vendu/article-non-vendu.component';
 
 export const routes: Routes = [
     { path: 'login', component: LoginComponent },
@@ -24,6 +25,7 @@ export const routes: Routes = [
             { path: 'benefices', component: BeneficeListComponent },
             { path: 'avoir-benifice', component: AvoirBenificeComponent },
             { path: 'benifice-globale', component: BenificeGlobaleComponent },
+            { path: 'articles-non-vendus', component: ArticleNonVenduComponent, },
             { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
         ]
     },

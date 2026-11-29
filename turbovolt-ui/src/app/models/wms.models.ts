@@ -213,3 +213,18 @@ export interface BenificeDifferenceByUser {
     globalAvoirBenifice: number;
     differenceBenifice: number;
 }
+export interface ArticleNonVendu {
+    idArticle: number;
+    refArticle?: string | null;
+    designation?: string | null;
+    prixVenteHt: number;
+    prixAchat: number;
+}
+
+export interface ArticleNonVenduFilter {
+    dateDebut?: string;
+    dateFin?: string;
+    articleSearch?: string;
+    pageNumber?: number;
+    pageSize?: number;
+}
